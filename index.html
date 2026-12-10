@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Étude AMI – Autorisation</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#dddcd6; --accent:#1a73e8; --ok:#1e8e3e; --err:#c5221f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1b1a; --card:#252524; --ink:#ececea; --muted:#a3a39e; --line:#3a3a38; --accent:#8ab4f8; --ok:#81c995; --err:#f28b82; } }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { width:100%; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:28px 24px; }
+  h1 { font-size:1.3rem; margin:0 0 8px; }
+  p { margin:0 0 16px; color:var(--muted); }
+  .code { width:100%; font:600 1rem/1.4 ui-monospace,Menlo,Consolas,monospace; word-break:break-all; padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); margin-bottom:12px; }
+  button { width:100%; font:600 1rem system-ui,sans-serif; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  @media (prefers-color-scheme: dark) { button { color:#1b1b1a; } }
+  .done { color:var(--ok); font-weight:600; min-height:1.5em; margin:10px 0 0; }
+  .err h1 { color:var(--err); }
+  .hidden { display:none; }
+  small { display:block; margin-top:20px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <section id="ok" class="hidden">
+    <h1>Merci, autorisation reçue ✓</h1>
+    <p>Copiez le code ci-dessous et envoyez-le <strong>tout de suite</strong> à l'équipe de l'étude (il expire rapidement et ne sert qu'une fois).</p>
+    <div class="code" id="payload" aria-label="Code à copier"></div>
+    <button id="copy" type="button">Copier le code</button>
+    <p class="done" id="copied" aria-live="polite"></p>
+    <small>Ce code est affiché uniquement sur votre appareil. Cette page n'enregistre et ne transmet rien.</small>
+  </section>
+  <section id="err" class="err hidden">
+    <h1>Autorisation non accordée</h1>
+    <p id="errmsg">Aucune autorisation n'a été reçue. Vous pouvez rouvrir le lien envoyé par l'équipe de l'étude pour réessayer.</p>
+  </section>
+</main>
+<script>
+  (function () {
+    var q = new URLSearchParams(window.location.search);
+    var code = q.get("code"), state = q.get("state"), error = q.get("error");
+    // Remove the code from the address bar and the browser history.
+    if (window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
+    if (!code || error) {
+      document.getElementById("err").classList.remove("hidden");
+      if (error === "access_denied") document.getElementById("errmsg").textContent =
+        "Vous avez refusé l'accès. Si c'est une erreur, rouvrez le lien envoyé par l'équipe de l'étude.";
+      return;
+    }
+    // One string carries both values; the AMI tool splits it ("state|code").
+    var payload = (state ? state + "|" : "") + code;
+    document.getElementById("payload").textContent = payload;
+    document.getElementById("ok").classList.remove("hidden");
+    document.getElementById("copy").addEventListener("click", function () {
+      var done = function () { document.getElementById("copied").textContent = "Code copié ✓"; };
+      if (navigator.clipboard) { navigator.clipboard.writeText(payload).then(done, function () { selectText(); }); }
+      else { selectText(); }
+    });
+    function selectText() {
+      var r = document.createRange(); r.selectNodeContents(document.getElementById("payload"));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.getElementById("copied").textContent = "Sélectionnez puis copiez le code (Ctrl/Cmd + C).";
+    }
+  })();
+</script>
+</body>
+</html>
